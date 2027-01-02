@@ -92,9 +92,19 @@ describe("cached tag counts (#490)", () => {
     expect((await stats()).top_tags.sort()).toEqual(["fresh", "older"]);
   });
 
-  it("caches empty panels and separates stats when eligibility changes", async () => {
+  it("shows the first tagged memory on the next brief and stats read", async () => {
+    expect((await computeBrief(env, auth, true)).topics).toEqual([]);
+    expect((await stats()).top_tags).toEqual([]);
+
+    await add("first", ["work"]);
+
+    expect((await computeBrief(env, auth, true)).topics).toEqual([{ tag: "work", count: 1 }]);
+    expect((await stats()).top_tags).toEqual(["work"]);
+  });
+
+  it("caches populated stats separately when eligibility changes", async () => {
     const scope = { clause: "workspace_id = ?", bindings: ["a"] };
-    const load = vi.fn(async () => ({ topics: [], digestCandidates: [] }));
+    const load = vi.fn(async () => ({ topics: [{ tag: "work", count: 1 }], digestCandidates: [] }));
     await cachedTagCounts(env, scope, { stats: DEFAULTS }, load);
     await cachedTagCounts(env, scope, { stats: DEFAULTS }, load);
     expect(load).toHaveBeenCalledTimes(1);

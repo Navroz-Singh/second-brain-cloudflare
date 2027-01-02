@@ -37,6 +37,9 @@ export async function cachedTagCounts(
   } catch { /* KV unavailable or malformed: read D1. */ }
 
   const data = await load();
+  // An empty brain should show its first topic on the next read.
+  if (data.topics.length === 0) return data;
+
   try {
     await env.OAUTH_KV.put(key, JSON.stringify({ at: now, data }), { expirationTtl: MAX_AGE_SECONDS });
   } catch { /* A failed cache fill must not lose the D1 result. */ }
